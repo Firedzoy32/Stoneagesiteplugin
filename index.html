@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STONEAGE - Installa il plugin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { background: #0c0c0c; color: #6f0; font-family: Consolas, "Courier New", monospace; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  main { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 16px; text-align: center; }
+  .box { background: #0c0c0c; padding: 24px; width: min(720px, 100%); box-shadow: 0 0 30px 20px #0c0c0c; }
+  h1 { font-size: clamp(1.6rem, 7vw, 3rem); text-shadow: 0 0 8px #3f0a; }
+  a { display: inline-block; margin: 28px 0 20px; padding: 14px 28px; border: 3px double #6f0; color: #6f0; font-size: 1.3rem; font-weight: bold; text-decoration: none; }
+  a:hover, a:focus-visible { background: #6f0; color: #0c0c0c; outline: none; }
+  #bottone { visibility: hidden; }
+</style>
+</head>
+<body>
+<canvas id="sfondo" aria-hidden="true"></canvas>
+<main>
+  <div class="box">
+    <h1 id="conto" role="timer">Plugin pronto tra 10</h1>
+    <!-- Qui metti il nome del file del tuo plugin -->
+    <a id="bottone" href="plugin.zip" download>Installa il plugin</a>
+  </div>
+</main>
+<script>
+// Sfondo: righe di numeri che scorrono
+const cv = document.getElementById("sfondo"), ctx = cv.getContext("2d");
+const fermo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let righe = [];
+const numero = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+function prepara() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  const quanti = Math.ceil(innerWidth / 72) + 2;
+  righe = Array.from({ length: Math.ceil(innerHeight / 38) }, (_, i) => ({
+    x: Math.random() * 72,
+    v: (i % 2 ? -1 : 1) * (0.2 + Math.random() * 0.3),
+    n: Array.from({ length: quanti }, numero)
+  }));
+}
+function disegna() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.font = "16px Consolas, 'Courier New', monospace";
+  righe.forEach((r, i) => {
+    if (!fermo) r.x += r.v;
+    if (r.x > 72) { r.x -= 72; r.n.pop(); r.n.unshift(numero()); }
+    if (r.x < 0) { r.x += 72; r.n.shift(); r.n.push(numero()); }
+    r.n.forEach((t, j) => {
+      const x = r.x + (j - 1) * 72;
+      const dist = Math.abs(x + 18 - cv.width / 2) / (cv.width / 2);
+      ctx.fillStyle = `rgba(40, 255, 0, ${Math.max(0.15, 1 - dist * 0.8)})`;
+      ctx.fillText(t, x, i * 38 + 28);
+    });
+  });
+  if (!fermo) requestAnimationFrame(disegna);
+}
+prepara(); disegna();
+addEventListener("resize", () => { prepara(); if (fermo) disegna(); });
+
+// Conto alla rovescia
+let secondi = 10;
+const timer = setInterval(() => {
+  secondi--;
+  const conto = document.getElementById("conto");
+  if (secondi > 0) { conto.textContent = "Plugin pronto tra " + secondi; return; }
+  conto.textContent = "Plugin pronto tra 0";
+  document.getElementById("bottone").style.visibility = "visible";
+  clearInterval(timer);
+}, 1000);
+</script>
+</body>
+</html>
